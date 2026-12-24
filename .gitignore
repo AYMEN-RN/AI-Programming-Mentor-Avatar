@@ -1,3 +1,16 @@
+# RAG Python environment
+rag_module/.venv/
+
+# RAG generated data
+rag_module/data/raw/
+rag_module/data/processed/
+rag_module/vectorstore/chroma_db/
+
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/
+
 # --- Python ---
 __pycache__/
 *.py[cod]
