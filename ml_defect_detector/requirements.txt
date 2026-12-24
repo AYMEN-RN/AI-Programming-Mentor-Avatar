@@ -1,0 +1,12 @@
+torch torchvision torchaudio  --index-url https://download.pytorch.org/whl/cu124  
+transformers
+datasets
+accelerate
+peft
+scikit-learn
+evaluate
+pandas
+numpy
+matplotlib
+seaborn
+pytest

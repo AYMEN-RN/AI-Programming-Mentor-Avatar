@@ -1,1 +1,72 @@
-./docs
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.pyd
+.Python
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# --- Environnements virtuels ---
+.venv/
+venv/
+env/
+ENV/
+ml_defect_detector/.venv/
+
+# --- Outils / tests ---
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+
+# --- Modèles ML volumineux (à régénérer via les scripts d'entraînement) ---
+ml_defect_detector/models/
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.joblib
+*.pkl
+*.pickle
+*.h5
+*.onnx
+*.gguf
+checkpoints/
+runs/
+wandb/
+lightning_logs/
+
+# --- Données ---
+ml_defect_detector/data/raw/
+ml_defect_detector/data/cache/
+*.csv.gz
+
+# --- Logs / fichiers temporaires ---
+*.log
+tmp/
+temp/
+ml_defect_detector/results/*.log
+
+# --- Secrets / configuration locale ---
+.env
+.env.*
+!.env.example
+
+# --- IDE / OS ---
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Documentation interne ---
+docs/
