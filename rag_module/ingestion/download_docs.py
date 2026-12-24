@@ -1,4 +1,4 @@
-
+import re
 import json
 import time
 from pathlib import Path
@@ -29,8 +29,9 @@ HEADERS = {
 }
 
 
+
 def extract_document(url: str) -> dict | None:
-    """Download a Python documentation page and extract its main text."""
+    """Download a Python documentation page and extract structured text."""
 
     try:
         response = requests.get(
@@ -40,11 +41,8 @@ def extract_document(url: str) -> dict | None:
         )
         response.raise_for_status()
 
-        # La documentation officielle Python utilise UTF-8
-        html = response.content.decode("utf-8")
-        soup = BeautifulSoup(html, "html.parser")
+        soup = BeautifulSoup(response.content, "html.parser")
 
-        # Extract the main documentation content.
         content = (
             soup.find("main")
             or soup.find("div", {"role": "main"})
@@ -55,7 +53,7 @@ def extract_document(url: str) -> dict | None:
             print(f"[WARNING] No content found: {url}")
             return None
 
-        # Remove navigation and other irrelevant elements.
+        # Remove irrelevant HTML elements.
         for element in content.select(
             "nav, footer, script, style, .sphinxsidebar, .related"
         ):
@@ -64,7 +62,26 @@ def extract_document(url: str) -> dict | None:
         title_tag = soup.find("h1") or soup.find("title")
         title = title_tag.get_text(" ", strip=True) if title_tag else url
 
-        text = content.get_text(separator="\n", strip=True)
+        # Preserve paragraphs, headings, lists and code blocks.
+        block_tags = [
+            "h1", "h2", "h3", "h4", "h5", "h6",
+            "p", "li", "pre", "dt", "dd", "blockquote"
+        ]
+
+        text_blocks = []
+
+        for element in content.find_all(block_tags):
+            # Avoid extracting nested blocks twice.
+            if element.find_parent(block_tags):
+                continue
+
+            block_text = element.get_text(" ", strip=True)
+            block_text = re.sub(r"\s+", " ", block_text).strip()
+
+            if block_text:
+                text_blocks.append(block_text)
+
+        text = "\n\n".join(text_blocks)
 
         if not text:
             print(f"[WARNING] Empty document: {url}")
