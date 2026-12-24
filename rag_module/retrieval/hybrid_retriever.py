@@ -1,4 +1,3 @@
-
 import json
 import re
 from pathlib import Path
@@ -169,3 +168,77 @@ def retrieve_hybrid(
         "retrieved_count": len(final_results),
         "results": final_results
     }
+
+
+
+LABEL_CONCEPTS = {
+    "clean": "Python code correctness and best practices",
+    "syntax_error": "Python SyntaxError invalid syntax missing colon indentation parsing",
+    "name_error": "Python NameError undefined variable name scope",
+    "type_error": "Python TypeError incompatible operand types type conversion",
+    "index_key_error": "Python IndexError list index out of range sequence length valid indices",
+    "logic_bug": "Python logical error incorrect condition comparison return value",
+}
+
+
+
+def retrieve_for_detection(
+    code: str,
+    detection: dict,
+    question: str = None,
+    top_k: int = 5,
+    candidate_k: int = 20
+) -> dict:
+    """
+    Enrich the hybrid retrieval query using the defect detector output.
+    """
+
+    if not isinstance(code, str) or not code.strip():
+        raise ValueError("Code cannot be empty.")
+
+    if not isinstance(detection, dict):
+        raise ValueError("Detection must be a dictionary.")
+
+    label = detection.get("predicted_label")
+
+    if label not in LABEL_CONCEPTS:
+        raise ValueError(f"Unknown predicted label: {label}")
+
+    suspected_lines = detection.get("suspected_lines", [])
+
+    line_context = ""
+    if suspected_lines:
+        code_lines = code.splitlines()
+        selected_lines = []
+
+        for line_number in suspected_lines:
+            if isinstance(line_number, int) and 1 <= line_number <= len(code_lines):
+                selected_lines.append(
+                    f"Line {line_number}: {code_lines[line_number - 1]}"
+                )
+
+        line_context = "\n".join(selected_lines)
+
+        query_parts = [
+        LABEL_CONCEPTS[label],
+        code
+    ]
+
+    if question and question.strip():
+        query_parts.append(question)
+
+    if line_context:
+        query_parts.append(line_context)
+
+    enriched_query = "\n".join(query_parts)
+
+    retrieval_result = retrieve_hybrid(
+        question=enriched_query,
+        top_k=top_k,
+        candidate_k=candidate_k
+    )
+
+    retrieval_result["original_question"] = question
+    retrieval_result["predicted_label"] = label
+
+    return retrieval_result
