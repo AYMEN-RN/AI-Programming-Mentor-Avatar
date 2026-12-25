@@ -207,6 +207,7 @@ def retrieve_for_detection(
     suspected_lines = detection.get("suspected_lines", [])
 
     line_context = ""
+
     if suspected_lines:
         code_lines = code.splitlines()
         selected_lines = []
@@ -219,7 +220,8 @@ def retrieve_for_detection(
 
         line_context = "\n".join(selected_lines)
 
-        query_parts = [
+    # Initialize query_parts regardless of whether suspected_lines exists
+    query_parts = [
         LABEL_CONCEPTS[label],
         code
     ]
