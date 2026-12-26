@@ -1,0 +1,17 @@
+--extra-index-url https://download.pytorch.org/whl/cu124
+torch
+torchvision
+torchaudio
+transformers
+datasets
+accelerate
+peft
+scikit-learn
+evaluate
+pandas
+numpy
+matplotlib
+seaborn
+pytest
+numpy
+joblib
