@@ -10,3 +10,5 @@ numpy
 matplotlib
 seaborn
 pytest
+numpy
+joblib
