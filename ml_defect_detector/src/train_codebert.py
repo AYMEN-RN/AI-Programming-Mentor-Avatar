@@ -284,10 +284,6 @@ def main() -> None:
             "num_labels": len(LABELS),
             "id2label": ID2LABEL,
             "label2id": LABEL2ID,
-            # Prefer the non-pickle checkpoint. Recent PyTorch versions reject
-            # legacy .bin files with weights_only=True, while safetensors is safe
-            # to load and is available for microsoft/codebert-base.
-            "use_safetensors": True,
         }
         try:
             model = AutoModelForSequenceClassification.from_pretrained(
