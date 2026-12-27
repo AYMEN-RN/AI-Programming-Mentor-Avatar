@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import './VoiceControl.css';
 
-const VoiceControl = ({ onSpeak, isSpeaking }) => {
+const VoiceControl = ({ onSpeak, onStop, isSpeaking }) => {
   const [text, setText] = useState('');
   const [voicesLoaded, setVoicesLoaded] = useState(false);
 
@@ -50,7 +50,7 @@ const VoiceControl = ({ onSpeak, isSpeaking }) => {
   };
 
   const handleStop = () => {
-    window.speechSynthesis.cancel();
+    onStop();
   };
 
   const presetMessages = [

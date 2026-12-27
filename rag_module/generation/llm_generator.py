@@ -4,8 +4,12 @@ import requests
 from generation.prompts import SYSTEM_PROMPT, build_user_prompt
 
 
-MODEL_NAME = os.getenv("OLLAMA_MODEL", "llama3.2:1b")
+MODEL_NAME = os.getenv("OLLAMA_MODEL", "llama3.2:latest")
 OLLAMA_HOST = os.getenv("OLLAMA_HOST", "http://localhost:11434")
+OLLAMA_TIMEOUT = int(os.getenv("OLLAMA_TIMEOUT_SECONDS", "120"))
+OLLAMA_MAX_TOKENS = int(os.getenv("OLLAMA_NUM_PREDICT", "320"))
+MAX_CONTEXT_CHUNKS = 3
+MAX_CHUNK_CHARS = 800
 
 
 def generate_answer(
@@ -33,10 +37,11 @@ def generate_answer(
     sources = []
     source_ids = {}
 
-    for chunk in results:
+    # Keep the prompt small enough for interactive responses on local hardware.
+    for chunk in results[:MAX_CONTEXT_CHUNKS]:
         title = chunk.get("title", "Unknown")
         url = chunk.get("url", "")
-        content = chunk.get("content", "")
+        content = chunk.get("content", "")[:MAX_CHUNK_CHARS]
 
         source_key = url or chunk.get("chunk_id") or title
 
@@ -76,7 +81,9 @@ Content:
         question=user_question,
         context=context,
         code=code,
-        detection=detection
+        detection={key: detection.get(key) for key in (
+            "has_defect", "predicted_label", "confidence", "suspected_lines", "truncated"
+        )}
     )
 
     # Use requests to call Ollama API directly (no binary dependency)
@@ -98,10 +105,11 @@ Content:
                 "stream": False,
                 "options": {
                     "temperature": 0.2,
-                    "num_ctx": 2048
+                    "num_ctx": 4096,
+                    "num_predict": OLLAMA_MAX_TOKENS
                 }
             },
-            timeout=180
+            timeout=(5, OLLAMA_TIMEOUT)
         )
         if not response.ok:
             detail = response.text
@@ -115,7 +123,7 @@ Content:
     except requests.exceptions.ConnectionError as exc:
         raise RuntimeError(f"Cannot connect to Ollama at {OLLAMA_HOST}. Make sure Ollama is running.") from exc
     except requests.exceptions.Timeout as exc:
-        raise RuntimeError(f"Ollama request timed out after 180 seconds.") from exc
+        raise RuntimeError(f"Ollama request timed out after {OLLAMA_TIMEOUT} seconds.") from exc
     except requests.exceptions.RequestException as exc:
         raise RuntimeError(f"Ollama API error: {exc}") from exc
     except KeyError as exc:

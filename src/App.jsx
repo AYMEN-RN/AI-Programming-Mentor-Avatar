@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Avatar3D from './components/Avatar3D/Avatar3D';
 import CodeEditor from './components/CodeEditor/CodeEditor';
 import TestResults from './components/TestResults/TestResults';
@@ -30,6 +30,23 @@ def test_calculate_sum():
   const [mentorResponse, setMentorResponse] = useState(null);
   const [systemStatus, setSystemStatus] = useState(null);
   const [showTestEditor, setShowTestEditor] = useState(false);
+  const speechRun = useRef(0);
+  const speechTimer = useRef(null);
+
+  const cancelSpeech = useCallback(() => {
+    speechRun.current += 1;
+    clearTimeout(speechTimer.current);
+    speechTimer.current = null;
+    window.speechSynthesis?.cancel();
+  }, []);
+
+  const stopSpeaking = () => {
+    cancelSpeech();
+    setAvatarSpeaking(false);
+    setAvatarEmotion('neutral');
+  };
+
+  useEffect(() => () => cancelSpeech(), [cancelSpeech]);
 
   // Load voices and check backend health on mount
   useEffect(() => {
@@ -174,7 +191,8 @@ def test_calculate_sum():
   const speakExplanation = (text) => {
     if (!window.speechSynthesis || !text) return;
 
-    window.speechSynthesis.cancel();
+    cancelSpeech();
+    const run = speechRun.current;
 
     const maxLength = 200;
     const chunks = [];
@@ -199,6 +217,7 @@ def test_calculate_sum():
     setAvatarSpeaking(true);
 
     const speakChunk = (chunkIndex) => {
+      if (run !== speechRun.current) return;
       if (chunkIndex >= chunks.length) {
         setAvatarSpeaking(false);
         setAvatarEmotion('happy');
@@ -214,12 +233,16 @@ def test_calculate_sum():
       utterance.volume = 1.0;
 
       utterance.onend = () => {
-        setTimeout(() => speakChunk(chunkIndex + 1), 100);
+        if (run === speechRun.current) {
+          speechTimer.current = setTimeout(() => speakChunk(chunkIndex + 1), 100);
+        }
       };
 
       utterance.onerror = (event) => {
+        if (run !== speechRun.current) return;
         console.warn(`⚠️ Speech chunk ${chunkIndex + 1} error:`, event.error);
         setAvatarSpeaking(false);
+        setAvatarEmotion('neutral');
       };
 
       const voices = window.speechSynthesis.getVoices();
@@ -236,7 +259,7 @@ def test_calculate_sum():
       window.speechSynthesis.speak(utterance);
     };
 
-    setTimeout(() => {
+    speechTimer.current = setTimeout(() => {
       speakChunk(0);
     }, 100);
   };
@@ -304,6 +327,7 @@ def test_calculate_sum():
         />
         <VoiceControl
           onSpeak={speakExplanation}
+          onStop={stopSpeaking}
           isSpeaking={avatarSpeaking}
         />
       </div>
