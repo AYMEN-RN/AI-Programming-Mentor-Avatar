@@ -19,37 +19,7 @@ An intelligent Python programming mentor that combines **machine-learning code d
 
 ## Architecture
 
-```text
-┌──────────────────────────────┐
-│ Frontend (React + Vite)      │  Dev:  http://localhost:3001  (Vite proxy /api → :8000)
-│ Three.js avatar, code editor │  Docker: http://localhost:3000 (Nginx proxy /api → backend:8000)
-└──────────────┬───────────────┘
-               │ HTTP/REST (/health, /analyze, /tests/run, /mentor)
-┌──────────────▼───────────────┐
-│ Backend API (FastAPI :8000)  │  backend/main.py
-│  • static analysis           │  backend/services.py
-│  • detector orchestration    │  backend/test_runner.py
-│  • pytest sandbox runner     │
-└───────┬───────────────┬──────┘
-        │               │
-┌───────▼────────┐  ┌───▼──────────────────────┐
-│ ML Detector    │  │ RAG Module               │
-│ CodeBERT       │  │  • ingestion (Python      │
-│ (or TF-IDF     │  │    docs)                 │
-│  baseline)     │  │  • ChromaDB + BM25 + RRF │
-│ 6 classes      │  │  • prompt + generation   │
-└────────────────┘  └───────────┬──────────────┘
-                                │ POST /api/chat
-                        ┌───────▼───────┐
-                        │ Ollama        │
-                        │ :11434        │
-                        │ llama3.2      │
-                        └───────────────┘
-```
-
-**Defect classes:** `clean`, `syntax_error`, `name_error`, `type_error`, `index_key_error`, `logic_bug`.
-
----
+![Schéma d’architecture technique](captures/architecture-technique-schema.png)
 
 ## Project Structure
 
