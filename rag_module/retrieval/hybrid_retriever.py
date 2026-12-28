@@ -1,5 +1,9 @@
 import json
 import re
+<<<<<<< HEAD
+=======
+import threading
+>>>>>>> origin/ai-project
 from pathlib import Path
 
 import chromadb
@@ -17,12 +21,25 @@ COLLECTION_NAME = "python_documentation"
 
 RRF_K = 60
 
+<<<<<<< HEAD
+=======
+_INIT_LOCK = threading.Lock()
+_initialized = False
+chunks = []
+chunk_by_id = {}
+bm25 = None
+model = None
+client = None
+collection = None
+
+>>>>>>> origin/ai-project
 
 def tokenize(text: str) -> list[str]:
     """Convert text into lowercase tokens."""
     return re.findall(r"\w+", text.lower())
 
 
+<<<<<<< HEAD
 print("Loading chunks for BM25...")
 
 with CHUNKS_FILE.open("r", encoding="utf-8") as file:
@@ -57,6 +74,57 @@ collection = client.get_collection(
 )
 
 print("Hybrid retriever ready.")
+=======
+def _ensure_initialized() -> None:
+    """Lazy-load chunks, BM25 index, embedding model, and Chroma collection."""
+    global _initialized, chunks, chunk_by_id, bm25, model, client, collection
+    if _initialized:
+        return
+    with _INIT_LOCK:
+        if _initialized:
+            return
+        if not CHUNKS_FILE.is_file():
+            raise FileNotFoundError(f"RAG chunks file not found: {CHUNKS_FILE}")
+        if not VECTORSTORE_DIR.is_dir():
+            raise FileNotFoundError(f"ChromaDB vectorstore directory not found: {VECTORSTORE_DIR}")
+
+        print("Loading chunks for BM25...")
+        with CHUNKS_FILE.open("r", encoding="utf-8") as file:
+            loaded_chunks = [json.loads(line) for line in file if line.strip()]
+
+        if not loaded_chunks:
+            raise ValueError("No chunks found.")
+
+        loaded_chunk_by_id = {
+            chunk["chunk_id"]: chunk
+            for chunk in loaded_chunks
+        }
+        tokenized_corpus = [
+            tokenize(chunk["content"])
+            for chunk in loaded_chunks
+        ]
+        loaded_bm25 = BM25Okapi(tokenized_corpus)
+        print(f"BM25 loaded with {len(loaded_chunks)} chunks.")
+
+        print("Loading embedding model...")
+        loaded_model = SentenceTransformer(MODEL_NAME)
+
+        loaded_client = chromadb.PersistentClient(
+            path=str(VECTORSTORE_DIR)
+        )
+        loaded_collection = loaded_client.get_collection(
+            name=COLLECTION_NAME
+        )
+
+        chunks = loaded_chunks
+        chunk_by_id = loaded_chunk_by_id
+        bm25 = loaded_bm25
+        model = loaded_model
+        client = loaded_client
+        collection = loaded_collection
+        _initialized = True
+        print("Hybrid retriever ready.")
+>>>>>>> origin/ai-project
 
 
 def retrieve_hybrid(
@@ -71,6 +139,11 @@ def retrieve_hybrid(
     if top_k < 1 or candidate_k < 1:
         raise ValueError("top_k and candidate_k must be at least 1.")
 
+<<<<<<< HEAD
+=======
+    _ensure_initialized()
+
+>>>>>>> origin/ai-project
     if collection.count() == 0:
         raise ValueError("The vector collection is empty.")
 
@@ -219,7 +292,11 @@ def retrieve_for_detection(
 
         line_context = "\n".join(selected_lines)
 
+<<<<<<< HEAD
         query_parts = [
+=======
+    query_parts = [
+>>>>>>> origin/ai-project
         LABEL_CONCEPTS[label],
         code
     ]

@@ -1,6 +1,10 @@
 import json
 import os
 import time
+<<<<<<< HEAD
+=======
+from pathlib import Path
+>>>>>>> origin/ai-project
 
 import joblib
 import pandas as pd
@@ -16,9 +20,16 @@ from sklearn.metrics import (
 from sklearn.pipeline import Pipeline
 
 SEED = 42
+<<<<<<< HEAD
 DATA_DIR = "data/processed"
 MODEL_PATH = "models/baseline/tfidf_logreg.joblib"
 METRICS_PATH = "results/baseline_metrics.json"
+=======
+ML_ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = str(ML_ROOT / "data" / "processed")
+MODEL_PATH = str(ML_ROOT / "models" / "baseline" / "tfidf_logreg.joblib")
+METRICS_PATH = str(ML_ROOT / "results" / "baseline_metrics.json")
+>>>>>>> origin/ai-project
 
 LABELS = {
     0: "clean",
@@ -85,8 +96,13 @@ def build_pipeline(analyzer: str, ngram_range: tuple[int, int], max_features: in
 
 
 def main() -> None:
+<<<<<<< HEAD
     os.makedirs("models/baseline", exist_ok=True)
     os.makedirs("results", exist_ok=True)
+=======
+    os.makedirs(ML_ROOT / "models" / "baseline", exist_ok=True)
+    os.makedirs(ML_ROOT / "results", exist_ok=True)
+>>>>>>> origin/ai-project
 
     train_df = load_split("train")
     val_df = load_split("val")

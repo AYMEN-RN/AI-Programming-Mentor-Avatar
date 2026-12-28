@@ -34,6 +34,7 @@ def static_analysis(code: str) -> dict[str, Any]:
 
 
 def load_detector() -> Any | None:
+<<<<<<< HEAD
     """Load CodeBERT once when its local fine-tuned checkpoint is present."""
     model_dir = Path(os.getenv("MENTOR_MODEL_DIR", ML_ROOT / "models" / "codebert_python"))
     if not model_dir.is_dir():
@@ -41,6 +42,36 @@ def load_detector() -> Any | None:
     sys.path.insert(0, str(ML_ROOT))
     module = importlib.import_module("src.detector")
     return module.CodeDefectDetector(model_dir=str(model_dir))
+=======
+    """Load CodeBERT when present, or fall back to the trained TF-IDF baseline."""
+    if str(ML_ROOT) not in sys.path:
+        sys.path.insert(0, str(ML_ROOT))
+
+    model_dir = Path(os.getenv("MENTOR_MODEL_DIR", ML_ROOT / "models" / "codebert_python"))
+    has_codebert_weights = (
+        model_dir.is_dir()
+        and (model_dir / "config.json").is_file()
+        and (
+            (model_dir / "model.safetensors").is_file()
+            or (model_dir / "pytorch_model.bin").is_file()
+        )
+    )
+    module = importlib.import_module("src.detector")
+    if has_codebert_weights:
+        return module.CodeDefectDetector(model_dir=str(model_dir))
+
+    baseline_path = ML_ROOT / "models" / "baseline" / "tfidf_logreg.joblib"
+    if not baseline_path.is_file():
+        train_csv = ML_ROOT / "data" / "processed" / "train.csv"
+        if train_csv.is_file():
+            train_baseline = importlib.import_module("src.train_baseline")
+            train_baseline.main()
+
+    if baseline_path.is_file():
+        return module.BaselineDefectDetector(model_path=str(baseline_path))
+
+    return None
+>>>>>>> origin/ai-project
 
 
 def detect_code(code: str, detector: Any | None, explain_lines: bool, top_k: int) -> dict[str, Any]:
