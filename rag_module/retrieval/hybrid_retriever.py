@@ -1,9 +1,6 @@
 import json
 import re
-<<<<<<< HEAD
-=======
 import threading
->>>>>>> origin/ai-project
 from pathlib import Path
 
 import chromadb
@@ -21,8 +18,6 @@ COLLECTION_NAME = "python_documentation"
 
 RRF_K = 60
 
-<<<<<<< HEAD
-=======
 _INIT_LOCK = threading.Lock()
 _initialized = False
 chunks = []
@@ -32,49 +27,11 @@ model = None
 client = None
 collection = None
 
->>>>>>> origin/ai-project
-
 def tokenize(text: str) -> list[str]:
     """Convert text into lowercase tokens."""
     return re.findall(r"\w+", text.lower())
 
 
-<<<<<<< HEAD
-print("Loading chunks for BM25...")
-
-with CHUNKS_FILE.open("r", encoding="utf-8") as file:
-    chunks = [json.loads(line) for line in file if line.strip()]
-
-if not chunks:
-    raise ValueError("No chunks found.")
-
-chunk_by_id = {
-    chunk["chunk_id"]: chunk
-    for chunk in chunks
-}
-
-tokenized_corpus = [
-    tokenize(chunk["content"])
-    for chunk in chunks
-]
-
-bm25 = BM25Okapi(tokenized_corpus)
-
-print(f"BM25 loaded with {len(chunks)} chunks.")
-
-print("Loading embedding model...")
-model = SentenceTransformer(MODEL_NAME)
-
-client = chromadb.PersistentClient(
-    path=str(VECTORSTORE_DIR)
-)
-
-collection = client.get_collection(
-    name=COLLECTION_NAME
-)
-
-print("Hybrid retriever ready.")
-=======
 def _ensure_initialized() -> None:
     """Lazy-load chunks, BM25 index, embedding model, and Chroma collection."""
     global _initialized, chunks, chunk_by_id, bm25, model, client, collection
@@ -124,7 +81,6 @@ def _ensure_initialized() -> None:
         collection = loaded_collection
         _initialized = True
         print("Hybrid retriever ready.")
->>>>>>> origin/ai-project
 
 
 def retrieve_hybrid(
@@ -139,11 +95,7 @@ def retrieve_hybrid(
     if top_k < 1 or candidate_k < 1:
         raise ValueError("top_k and candidate_k must be at least 1.")
 
-<<<<<<< HEAD
-=======
     _ensure_initialized()
-
->>>>>>> origin/ai-project
     if collection.count() == 0:
         raise ValueError("The vector collection is empty.")
 
@@ -292,11 +244,7 @@ def retrieve_for_detection(
 
         line_context = "\n".join(selected_lines)
 
-<<<<<<< HEAD
-        query_parts = [
-=======
     query_parts = [
->>>>>>> origin/ai-project
         LABEL_CONCEPTS[label],
         code
     ]
@@ -306,6 +254,10 @@ def retrieve_for_detection(
 
     if line_context:
         query_parts.append(line_context)
+
+    for hint in detection.get("ast_hints", []) or []:
+        if isinstance(hint, str) and hint.strip():
+            query_parts.append(hint)
 
     enriched_query = "\n".join(query_parts)
 

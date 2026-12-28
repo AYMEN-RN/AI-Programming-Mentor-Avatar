@@ -1,0 +1,36 @@
+# AI Programming Mentor Avatar — Python dependencies (local development)
+# Python 3.11+ recommended.
+#
+# From the repository root:
+#   pip install -r requirements.txt
+#
+# GPU users: install a CUDA-enabled PyTorch build first
+# (https://pytorch.org/get-started/locally/), then run the command above.
+# Frontend dependencies are managed separately with npm (see package.json).
+
+# --- Backend API ---
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30,<1.0
+pydantic>=2.0,<3.0
+pytest>=8.0,<10.0
+
+# --- ML defect detector (CodeBERT inference + training) ---
+torch>=2.2
+transformers>=4.46
+safetensors>=0.4
+accelerate>=0.30
+datasets>=2.18
+scikit-learn>=1.5
+pandas>=2.2
+numpy>=1.26
+joblib>=1.4
+matplotlib>=3.8
+seaborn>=0.13
+
+# --- RAG module (hybrid retrieval + Ollama generation) ---
+chromadb>=0.5
+sentence-transformers>=3.0
+rank-bm25>=0.2.2
+langchain-text-splitters>=0.3
+beautifulsoup4>=4.12
+requests>=2.31

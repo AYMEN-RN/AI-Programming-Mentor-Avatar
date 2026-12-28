@@ -167,8 +167,6 @@ class CodeDefectDetector:
         }
 
 
-<<<<<<< HEAD
-=======
 class BaselineDefectDetector:
     """Détecteur de défauts Python léger basé sur TF-IDF + LogisticRegression."""
 
@@ -332,7 +330,6 @@ class BaselineDefectDetector:
         }
 
 
->>>>>>> origin/ai-project
 if __name__ == "__main__":
     examples = [
         (

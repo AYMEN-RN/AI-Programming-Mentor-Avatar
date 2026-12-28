@@ -23,11 +23,7 @@
       },
       "val_f1_macro": 0.5334352621083012,
       "val_accuracy": 0.5452380952380952,
-<<<<<<< HEAD
-      "train_seconds": 8.62
-=======
       "train_seconds": 26.77
->>>>>>> origin/ai-project
     },
     "word_1_2": {
       "config": {
@@ -41,11 +37,7 @@
       },
       "val_f1_macro": 0.4430784807673713,
       "val_accuracy": 0.45714285714285713,
-<<<<<<< HEAD
-      "train_seconds": 2.17
-=======
       "train_seconds": 12.63
->>>>>>> origin/ai-project
     }
   },
   "val": {

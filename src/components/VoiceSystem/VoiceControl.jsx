@@ -1,124 +1,153 @@
-import React, { useState } from 'react';
+import React from 'react';
 import './VoiceControl.css';
 
-const VoiceControl = ({ onSpeak, onStop, isSpeaking }) => {
-  const [text, setText] = useState('');
-  const [voicesLoaded, setVoicesLoaded] = useState(false);
+const STATE_LABEL_KEYS = {
+  idle: 'stateIdle',
+  thinking: 'stateThinking',
+  pointing_error: 'statePointing',
+  explaining: 'stateExplaining',
+  success: 'stateSuccess',
+};
 
-  // Load voices
-  React.useEffect(() => {
-    console.log('🔄 Loading voices...');
-    
-    const loadVoices = () => {
-      const voices = window.speechSynthesis.getVoices();
-      console.log('📢 Voices loaded:', voices.length);
-      
-      if (voices.length > 0) {
-        setVoicesLoaded(true);
-        console.log('✅ Available voices:');
-        voices.forEach((voice, i) => {
-          console.log(`  ${i}: ${voice.name} (${voice.lang})`);
-        });
-        
-        const enVoices = voices.filter(v => v.lang.startsWith('en'));
-        console.log(`🇬🇧 English voices found: ${enVoices.length}`);
-      } else {
-        console.warn('⚠️ No voices loaded yet');
-      }
-    };
-    
-    // Try to load voices
-    loadVoices();
-    
-    // Some browsers need this event
-    if (window.speechSynthesis.onvoiceschanged !== undefined) {
-      console.log('👂 Listening to onvoiceschanged event');
-      window.speechSynthesis.onvoiceschanged = loadVoices;
-    }
-    
-    // Fallback: try again after a delay
-    setTimeout(() => {
-      console.log('🔄 Reloading voices (fallback)');
-      loadVoices();
-    }, 500);
-  }, []);
-
-  const handleSpeak = () => {
-    if (text.trim()) {
-      onSpeak(text);
-    }
-  };
-
-  const handleStop = () => {
-    onStop();
-  };
-
-  const presetMessages = [
-    "Let me explain this error.",
-    "I found a problem in your code at line 4.",
-    "Excellent work! All tests are passing now.",
-    "Don't worry, this is a common mistake for beginners."
-  ];
+/**
+ * Compact, professional avatar controls:
+ * microphone (STT), stop / replay / mute (TTS), FR/EN voice selector and
+ * behavioural state indicator.
+ */
+const VoiceControl = ({
+  t,
+  language,
+  onLanguageChange,
+  avatarState = 'idle',
+  isSpeaking = false,
+  muted = false,
+  onToggleMute,
+  onStop,
+  onReplay,
+  canReplay = false,
+  ttsSupported = true,
+  voiceName = '',
+  sttSupported = true,
+  listening = false,
+  interim = '',
+  sttError = null,
+  onToggleMic,
+}) => {
+  const stateLabel = t[STATE_LABEL_KEYS[avatarState] || 'stateIdle'];
+  const showMicStatus = listening || interim;
 
   return (
     <div className="voice-control-panel">
-      <div className="voice-header">
-        <span>Voice Control</span>
-        {isSpeaking && (
-          <div className="speaking-indicator">
-            <span className="wave"></span>
-            <span className="wave"></span>
-            <span className="wave"></span>
-            Speaking...
-          </div>
-        )}
-        {!voicesLoaded && (
-          <div style={{ fontSize: '0.75rem', color: '#ff6b6b', fontWeight: 500 }}>
-            Loading voices...
-          </div>
-        )}
-      </div>
-      
-      <div className="voice-input-group">
-        <textarea
-          className="voice-input"
-          placeholder="Enter the text for the avatar to speak..."
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          rows="2"
-        />
-        
-        <div className="voice-controls">
+      <div className="behavior-row">
+        <div
+          className={`behavior-state state-${avatarState}`}
+          data-testid="behavior-state"
+          data-state={avatarState}
+        >
+          <span className="state-dot" />
+          <span className="state-label">{stateLabel}</span>
+          {isSpeaking && (
+            <span className="speaking-bars" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+              <span />
+            </span>
+          )}
+        </div>
+
+        <div className="language-switch" role="group" aria-label={t.voiceLabel}>
           <button
-            className="voice-btn speak-btn"
-            onClick={handleSpeak}
-            disabled={isSpeaking || !text.trim()}
+            type="button"
+            className={language === 'fr' ? 'active' : ''}
+            onClick={() => onLanguageChange('fr')}
+            aria-pressed={language === 'fr'}
+            title="Français"
           >
-            Speak
+            FR
           </button>
           <button
-            className="voice-btn stop-btn"
-            onClick={handleStop}
-            disabled={!isSpeaking}
+            type="button"
+            className={language === 'en' ? 'active' : ''}
+            onClick={() => onLanguageChange('en')}
+            aria-pressed={language === 'en'}
+            title="English"
           >
-            Stop
+            EN
           </button>
         </div>
       </div>
 
-      <div className="preset-messages">
-        <div className="preset-label">Quick Phrases:</div>
-        {presetMessages.map((msg, index) => (
-          <button
-            key={index}
-            className="preset-btn"
-            onClick={() => onSpeak(msg)}
-            disabled={isSpeaking}
-          >
-            {msg}
-          </button>
-        ))}
+      <div className="voice-buttons">
+        <button
+          type="button"
+          className={`voice-btn mic-btn ${listening ? 'listening' : ''}`}
+          onClick={onToggleMic}
+          disabled={!sttSupported}
+          title={sttSupported ? (listening ? t.micStop : t.micStart) : t.micUnsupported}
+          data-testid="mic-button"
+        >
+          <span className="voice-btn-icon">{listening ? '⏺' : '🎙'}</span>
+          <span>{listening ? t.stopVoice : t.mic}</span>
+        </button>
+
+        <button
+          type="button"
+          className="voice-btn"
+          onClick={onStop}
+          disabled={!isSpeaking}
+          title={t.stopVoice}
+          data-testid="stop-button"
+        >
+          <span className="voice-btn-icon">⏹</span>
+          <span>{t.stopVoice}</span>
+        </button>
+
+        <button
+          type="button"
+          className="voice-btn"
+          onClick={onReplay}
+          disabled={!canReplay}
+          title={t.replayVoice}
+          data-testid="replay-button"
+        >
+          <span className="voice-btn-icon">↻</span>
+          <span>{t.replayVoice}</span>
+        </button>
+
+        <button
+          type="button"
+          className={`voice-btn ${muted ? 'muted' : ''}`}
+          onClick={onToggleMute}
+          title={muted ? t.unmute : t.mute}
+          data-testid="mute-button"
+          aria-pressed={muted}
+        >
+          <span className="voice-btn-icon">{muted ? '🔇' : '🔊'}</span>
+          <span>{muted ? t.unmute : t.mute}</span>
+        </button>
       </div>
+
+      {showMicStatus && (
+        <div className="mic-status" role="status">
+          <span className="mic-dot" />
+          <span>{t.listening}…</span>
+          {interim && <span className="mic-interim">“{interim}”</span>}
+        </div>
+      )}
+
+      {sttError && (
+        <div className="voice-note error" role="alert">
+          {t.sttErrors?.[sttError] || t.sttErrors?.generic}
+        </div>
+      )}
+      {!sttSupported && <div className="voice-note">{t.micUnsupported}</div>}
+      {!ttsSupported && <div className="voice-note error">{t.ttsUnsupported}</div>}
+      {ttsSupported && voiceName && (
+        <div className="voice-note voice-name" title={voiceName}>
+          {t.voiceLabel} : {voiceName}
+        </div>
+      )}
     </div>
   );
 };

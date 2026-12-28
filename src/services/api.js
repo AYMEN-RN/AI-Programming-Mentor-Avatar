@@ -1,14 +1,13 @@
 /**
  * API Service for AI Programming Mentor
- * Handles all HTTP requests to the backend
+ * Handles all HTTP requests to the FastAPI backend.
  */
 
 import axios from 'axios';
 
-// Use environment variable or default to /api for Docker setup
+// Use environment variable or default to /api (Vite/Nginx proxy to backend:8000)
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
-// Create axios instance with default config
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
   timeout: 180000, // 3 minutes for CPU LLM + RAG inference
@@ -17,46 +16,11 @@ const apiClient = axios.create({
   },
 });
 
-// Request interceptor
-apiClient.interceptors.request.use(
-  (config) => {
-    console.log(`🔵 API Request: ${config.method.toUpperCase()} ${config.url}`);
-    return config;
-  },
-  (error) => {
-    console.error('❌ API Request Error:', error);
-    return Promise.reject(error);
-  }
-);
-
-// Response interceptor
-apiClient.interceptors.response.use(
-  (response) => {
-    console.log(`✅ API Response: ${response.config.url}`, response.status);
-    return response;
-  },
-  (error) => {
-    console.error('❌ API Response Error:', error.response?.status, error.message);
-    return Promise.reject(error);
-  }
-);
-
-/**
- * Health check endpoint
- * @returns {Promise<Object>} Health status
- */
 export const checkHealth = async () => {
   const response = await apiClient.get('/health');
   return response.data;
 };
 
-/**
- * Analyze Python code for defects
- * @param {string} code - Python code to analyze
- * @param {boolean} explainLines - Whether to explain suspected lines
- * @param {number} topK - Number of top predictions
- * @returns {Promise<Object>} Analysis results
- */
 export const analyzeCode = async (code, explainLines = true, topK = 3) => {
   const response = await apiClient.post('/analyze', {
     code,
@@ -66,13 +30,6 @@ export const analyzeCode = async (code, explainLines = true, topK = 3) => {
   return response.data;
 };
 
-/**
- * Run tests on Python code
- * @param {string} code - Python code to test
- * @param {string} tests - Test code
- * @param {number} timeoutSeconds - Test timeout in seconds
- * @returns {Promise<Object>} Test results
- */
 export const runTests = async (code, tests, timeoutSeconds = 5) => {
   const response = await apiClient.post('/tests/run', {
     code,
@@ -83,20 +40,43 @@ export const runTests = async (code, tests, timeoutSeconds = 5) => {
 };
 
 /**
- * Get mentor explanation with RAG
- * @param {string} code - Python code
- * @param {string} question - Optional user question
- * @param {boolean} explainLines - Whether to explain suspected lines
- * @param {number} topK - Number of top predictions
- * @param {number} topKDocs - Number of documents to retrieve
- * @returns {Promise<Object>} Mentor response with explanation and sources
+ * Generate pytest tests dynamically from the current code (AST/regex function
+ * extraction + LLM + deterministic fallback) and execute them in the sandbox.
  */
+export const generateTests = async (code, language = 'auto', timeoutSeconds = 5) => {
+  const response = await apiClient.post('/tests/generate', {
+    code,
+    language,
+    timeout_seconds: timeoutSeconds,
+  });
+  return response.data;
+};
+
+/**
+ * Repair any Python script through the backend LLM/AST fixer (/fix).
+ */
+export const fixCode = async (
+  code,
+  detectionResult = null,
+  question = null,
+  language = 'auto'
+) => {
+  const response = await apiClient.post('/fix', {
+    code,
+    detection_result: detectionResult,
+    question,
+    language,
+  });
+  return response.data;
+};
+
 export const getMentorHelp = async (
   code,
   question = null,
   explainLines = true,
   topK = 3,
-  topKDocs = 5
+  topKDocs = 5,
+  language = 'auto'
 ) => {
   const response = await apiClient.post('/mentor', {
     code,
@@ -104,43 +84,42 @@ export const getMentorHelp = async (
     explain_lines: explainLines,
     top_k: topK,
     top_k_docs: topKDocs,
+    language,
   });
   return response.data;
 };
 
-/**
- * Handle API errors with user-friendly messages
- * @param {Error} error - Axios error object
- * @returns {string} User-friendly error message
- */
 export const handleApiError = (error) => {
-  if (error.response) {
-    // Server responded with error status
+  if (error?.code === 'ECONNABORTED' || /timeout/i.test(error?.message || '')) {
+    return 'Request timed out. The local LLM may still be loading; please try again.';
+  }
+  if (error?.response) {
     const status = error.response.status;
     const detail = error.response.data?.detail || error.response.data?.message;
-
+    const safeDetail = typeof detail === 'string' ? detail : JSON.stringify(detail || '');
     if (status === 422) {
-      return `Validation Error: ${detail || 'Invalid request data'}`;
-    } else if (status === 503) {
-      return `Service Unavailable: ${detail || 'The service is temporarily unavailable'}`;
-    } else if (status >= 500) {
-      return `Server Error: ${detail || 'An internal server error occurred'}`;
-    } else {
-      return detail || `Error ${status}: Request failed`;
+      return `Validation error: ${safeDetail || 'Invalid request data'}`;
     }
-  } else if (error.request) {
-    // Request made but no response received
-    return 'Network Error: Unable to reach the server. Please check your connection.';
-  } else {
-    // Something else happened
-    return `Error: ${error.message}`;
+    if (status === 503) {
+      return `Service unavailable: ${safeDetail || 'The service is temporarily unavailable'}`;
+    }
+    if (status >= 500) {
+      return `Server error: ${safeDetail || 'An internal server error occurred'}`;
+    }
+    return safeDetail || `Error ${status}: request failed`;
   }
+  if (error?.request) {
+    return 'Network error: unable to reach the backend. Check that FastAPI is running on port 8000.';
+  }
+  return `Error: ${error?.message || 'unknown error'}`;
 };
 
 export default {
   checkHealth,
   analyzeCode,
   runTests,
+  generateTests,
+  fixCode,
   getMentorHelp,
   handleApiError,
 };

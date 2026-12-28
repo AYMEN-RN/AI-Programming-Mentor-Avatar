@@ -1,21 +1,23 @@
 """HTTP API that connects the detector, static analysis, tests and RAG mentor."""
 
 from contextlib import asynccontextmanager
-<<<<<<< HEAD
-=======
 import os
->>>>>>> origin/ai-project
 from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
-<<<<<<< HEAD
-=======
 from fastapi.middleware.cors import CORSMiddleware
->>>>>>> origin/ai-project
 
-from backend.schemas import AnalyzeRequest, MentorRequest, TestRequest
-from backend.services import detect_code, load_detector, mentor_answer
+from backend.fixer import generate_fixed_code
+from backend.schemas import (
+    AnalyzeRequest,
+    FixRequest,
+    GenerateTestsRequest,
+    MentorRequest,
+    TestRequest,
+)
+from backend.services import ast_hint_lines, ast_hints, detect_code, load_detector, mentor_answer
+from backend.test_generator import generate_tests_for_code
 from backend.test_runner import RestrictedSnippetError, run_tests
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,8 +41,6 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-<<<<<<< HEAD
-=======
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -49,7 +49,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
->>>>>>> origin/ai-project
 
 @app.get("/health", tags=["system"])
 def health() -> dict[str, Any]:
@@ -61,15 +60,11 @@ def health() -> dict[str, Any]:
     return {
         "status": "ok",
         "detector_available": detector is not None,
-<<<<<<< HEAD
-        "model_error": getattr(app.state, "model_error", None),
-        "rag_data_ready": rag_ready,
-=======
         "detector_model": getattr(detector, "model_name", None),
         "model_error": getattr(app.state, "model_error", None),
         "rag_data_ready": rag_ready,
         "ollama_host": os.getenv("OLLAMA_HOST", "http://localhost:11434"),
->>>>>>> origin/ai-project
+        "ollama_model": os.getenv("OLLAMA_MODEL", "llama3.2:latest"),
     }
 
 
@@ -91,20 +86,72 @@ def execute_tests(request: TestRequest) -> dict[str, Any]:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
+@app.post("/tests/generate", tags=["tests"])
+def generate_tests(request: GenerateTestsRequest) -> dict[str, Any]:
+    """Generate pytest tests dynamically from the real code (no execution by default)."""
+    try:
+        return generate_tests_for_code(
+            request.code,
+            language=request.language,
+            timeout_seconds=request.timeout_seconds,
+            execute=request.execute,
+        )
+    except RestrictedSnippetError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503, detail=f"Échec de la génération des tests: {type(exc).__name__}"
+        ) from exc
+
+
+@app.post("/fix", tags=["fix"])
+def fix_code(request: FixRequest) -> dict[str, Any]:
+    """Repair the submitted Python script using LLM output + AST-guided validation."""
+    try:
+        detection = request.detection_result
+        if not detection:
+            try:
+                detection = detect_code(
+                    request.code, getattr(app.state, "detector", None), True, 3
+                )
+            except Exception:
+                hints = ast_hints(request.code)
+                detection = {
+                    "ast_hints": hints,
+                    "ast_hint_lines": ast_hint_lines(hints),
+                }
+        return generate_fixed_code(
+            request.code,
+            detection,
+            request.question,
+            language=request.language,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503, detail=f"Échec de la correction: {type(exc).__name__}: {exc}"
+        ) from exc
+
+
 @app.post("/mentor", tags=["mentor"])
 def mentor(request: MentorRequest) -> dict[str, Any]:
     try:
         detection = detect_code(request.code, app.state.detector, request.explain_lines, request.top_k)
         if not detection.get("model_available") and detection.get("static_analysis", {}).get("valid_syntax"):
             raise HTTPException(status_code=503, detail="Le modèle CodeBERT est indisponible. Configurez MENTOR_MODEL_DIR pour activer le mentor complet.")
-        return mentor_answer(request.code, detection, request.question, request.top_k_docs)
+        return mentor_answer(
+            request.code,
+            detection,
+            request.question,
+            request.top_k_docs,
+            language=request.language,
+        )
     except HTTPException:
         raise
     except (ValueError, ImportError, FileNotFoundError) as exc:
         raise HTTPException(status_code=503, detail=f"RAG indisponible: {exc}") from exc
     except Exception as exc:
-<<<<<<< HEAD
-        raise HTTPException(status_code=503, detail=f"Échec du mentor: {type(exc).__name__}") from exc
-=======
         raise HTTPException(status_code=503, detail=f"Échec du mentor ({type(exc).__name__}): {exc}") from exc
->>>>>>> origin/ai-project

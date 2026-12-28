@@ -1,5 +1,5 @@
 # RAG Python environment
-rag_module/.venv/
+rag_module/venv/
 
 # RAG generated data
 rag_module/data/raw/
@@ -21,6 +21,10 @@ build/
 dist/
 *.egg-info/
 .eggs/
+
+# --- Node / frontend ---
+node_modules/
+dist/
 
 # --- Environnements virtuels ---
 .venv/
